@@ -1,0 +1,155 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Scanner Kasir - Titik Temu Kopi</title>
+
+  <script src="https://unpkg.com/html5-qrcode"></script>
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f5f1e9;
+      margin: 0;
+      padding: 20px;
+      color: #35271f;
+    }
+
+    .card {
+      max-width: 440px;
+      margin: 20px auto;
+      background: white;
+      padding: 22px;
+      border-radius: 18px;
+      box-shadow: 0 4px 15px #00000015;
+      text-align: center;
+    }
+
+    h2 { margin-top: 5px; }
+
+    button {
+      width: 100%;
+      padding: 14px;
+      border: 0;
+      border-radius: 10px;
+      background: #65432f;
+      color: white;
+      font-size: 16px;
+      margin-top: 12px;
+    }
+
+    #reader {
+      width: 100%;
+      margin-top: 18px;
+    }
+
+    #result {
+      margin-top: 18px;
+      padding: 12px;
+      background: #f5f1e9;
+      border-radius: 10px;
+      overflow-wrap: anywhere;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="card">
+    <h2>☕ Titik Temu Kopi</h2>
+    <p>Scanner QR Member</p>
+
+    <button onclick="startScanner()">MULAI SCAN QR</button>
+
+    <div id="reader"></div>
+
+    <div id="result">
+      Arahkan kamera ke QR pelanggan.
+    </div>
+
+    <button id="openStaff" onclick="openCashier()" hidden>
+      LANJUT KE HALAMAN KASIR
+    </button>
+  </div>
+
+  <script>
+    // GANTI DENGAN URL KASIR WEB APP ANDA
+    const STAFF_URL = "GANTI_DENGAN_URL_KASIR_ANDA";
+
+    let scanner = null;
+    let scannedMemberId = "";
+
+    async function startScanner() {
+      if (typeof Html5Qrcode === "undefined") {
+        document.getElementById("result").textContent =
+          "Library scanner gagal dimuat. Periksa koneksi internet.";
+        return;
+      }
+
+      if (scanner) return;
+
+      scanner = new Html5Qrcode("reader");
+
+      try {
+        await scanner.start(
+          { facingMode: "environment" },
+          {
+            fps: 10,
+            qrbox: { width: 230, height: 230 }
+          },
+          async (decodedText) => {
+            scannedMemberId = decodedText.trim();
+
+            await stopScanner();
+
+            document.getElementById("result").textContent =
+              "QR berhasil dibaca. Member ID: " + scannedMemberId;
+
+            document.getElementById("openStaff").hidden = false;
+          },
+          () => {}
+        );
+
+        document.getElementById("result").textContent =
+          "Kamera aktif. Arahkan ke QR pelanggan.";
+
+      } catch (error) {
+        document.getElementById("result").textContent =
+          "Kamera gagal: " + error.message;
+
+        try { await scanner.clear(); } catch (e) {}
+        scanner = null;
+      }
+    }
+
+    async function stopScanner() {
+      if (!scanner) return;
+
+      try {
+        if (scanner.isScanning) {
+          await scanner.stop();
+        }
+        await scanner.clear();
+      } catch (e) {}
+
+      scanner = null;
+    }
+
+    function openCashier() {
+      if (!scannedMemberId) return;
+
+      if (STAFF_URL.includes("GANTI_DENGAN")) {
+        alert("URL kasir belum dipasang.");
+        return;
+      }
+
+      const separator = STAFF_URL.includes("?") ? "&" : "?";
+
+      window.location.href =
+        STAFF_URL + separator +
+        "memberId=" + encodeURIComponent(scannedMemberId);
+    }
+  </script>
+</body>
+</html>
